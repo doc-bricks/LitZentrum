@@ -145,8 +145,10 @@ node --test web_companion/tests/mobile-pwa.test.mjs
 node --check web_companion/sw.js
 ```
 
-2026-10-04 に検証済み:74 件の Python テスト、プラットフォームのソーススモーク、および 25 件の
-Web Companion テストが成功しました。
+2026-12-06 に検証済み:112 件の Python テスト、プラットフォームのソーススモーク、および 25 件の
+Web Companion テストが成功しました。ディスプレイのない Linux マシンでは、Qt のテストは
+offscreen プラットフォームで実行され、ネイティブのディスプレイを必要とする Store
+スクリーンショットのテストはスキップされます。
 
 ## Web/PWA コンパニオン
 

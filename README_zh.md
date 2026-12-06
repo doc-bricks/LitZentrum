@@ -145,8 +145,9 @@ node --test web_companion/tests/mobile-pwa.test.mjs
 node --check web_companion/sw.js
 ```
 
-已于 2026-10-04 验证：74 项 Python 测试、平台源码冒烟测试以及 25
-项 Web Companion 测试均已通过。
+已于 2026-12-06 验证：112 项 Python 测试、平台源码冒烟测试以及 25
+项 Web Companion 测试均已通过。在没有显示器的 Linux 机器上，Qt 测试在 offscreen
+平台上运行，Store 截图测试会被跳过，因为它需要原生显示环境。
 
 ## Web/PWA 配套应用
 

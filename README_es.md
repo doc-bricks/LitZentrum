@@ -145,8 +145,10 @@ node --test web_companion/tests/mobile-pwa.test.mjs
 node --check web_companion/sw.js
 ```
 
-Verificado el 2026-10-04: pasaron 74 pruebas de Python, la prueba de humo de la plataforma de origen y 25
-pruebas del Web Companion.
+Verificado el 2026-12-06: pasaron 112 pruebas de Python, la prueba de humo de la plataforma de origen y 25
+pruebas del Web Companion. En un equipo Linux sin pantalla, las pruebas de Qt se ejecutan
+en la plataforma offscreen y la prueba de capturas para la Store se omite, porque
+necesita una pantalla nativa.
 
 ## Compañero Web/PWA
 
