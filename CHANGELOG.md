@@ -5,6 +5,12 @@ Format basiert auf [Keep a Changelog](https://keepachangelog.com/de/1.1.0/).
 
 ## [Unreleased]
 
+### Behoben / Fixed (2026-12-06)
+- **Testsuite brach auf Rechnern ohne Display komplett ab:** `generate_store_screenshots.py` löschte `QT_QPA_PLATFORM=offscreen` schon beim Import. pytest importiert das Modul während der Collection; danach lief jeder Qt-Test der Sitzung ohne Offscreen-Plattform und Qt beendete auf einem Linux-Rechner ohne Display den gesamten pytest-Prozess per `abort()` (kein Testergebnis, auch nicht für die übrigen Tests). Die Plattform wird jetzt erst in `generate_store_screenshots()` umgestellt, und nur, wenn noch keine `QApplication` existiert. Fehlt ein Display-Server, bricht der Generator mit einem verständlichen `RuntimeError` ab. `tests/conftest.py` wählt ohne Display die Offscreen-Plattform; der Screenshot-Test wird dort übersprungen. Zwei Regressionstests in `tests/test_store_screenshots.py`.
+
+### Geändert / Changed (2026-12-06)
+- README (EN, DE, ES, ZH, JA, RU) und `llms.txt` nennen den aktuellen Verifikationsstand: 112 Python-Tests statt 74.
+
 ## [1.0.0] - 2026-10-04
 
 ### Behoben / Fixed (2026-08-24)

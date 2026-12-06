@@ -11,6 +11,18 @@ from pathlib import Path
 os.environ.setdefault("QT_SCALE_FACTOR", "1.25")
 
 
+def native_platform_available() -> bool:
+    """Meldet, ob Qt hier eine native (nicht-offscreen) Plattform starten kann.
+
+    Windows und macOS haben immer eine. Unter Linux/BSD braucht Qt einen
+    laufenden Display-Server; ohne DISPLAY/WAYLAND_DISPLAY beendet Qt den
+    gesamten Prozess per abort(), sobald die QApplication erzeugt wird.
+    """
+    if sys.platform in ("win32", "darwin"):
+        return True
+    return bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
+
+
 def _ensure_native_platform() -> None:
     """Entfernt eine erzwungene offscreen-Plattform VOR der QApplication-Erzeugung.
 
@@ -20,14 +32,22 @@ def _ensure_native_platform() -> None:
     komplette Oberflaeche aus leeren Kaestchen besteht; als Store-Material sind
     sie unbrauchbar. Der Generator laeuft deshalb auf der nativen Plattform und
     haelt das Fenster stattdessen ueber Qt.WA_DontShowOnScreen unsichtbar.
-    Testlaeufe duerfen offscreen weiterhin setzen -- hier wird es abgeraeumt,
-    solange noch keine QApplication existiert.
+
+    Wird erst beim Erzeugen der Screenshots aufgerufen, nicht beim Import:
+    Ein Import (z. B. waehrend der pytest-Collection) darf die Umgebung
+    anderer Tests nicht veraendern. Ohne Display-Server bricht die Funktion
+    mit RuntimeError ab, statt Qt den Prozess per abort() beenden zu lassen.
     """
+    if not native_platform_available():
+        raise RuntimeError(
+            "Kein Display-Server gefunden (DISPLAY/WAYLAND_DISPLAY fehlen). Die "
+            "Store-Screenshots brauchen die native Qt-Plattform; unter 'offscreen' "
+            "wuerden sie Tofu (Kaestchen statt Text) enthalten. Unter Linux z. B. "
+            "mit 'xvfb-run python generate_store_screenshots.py' starten."
+        )
     if os.environ.get("QT_QPA_PLATFORM") == "offscreen":
         del os.environ["QT_QPA_PLATFORM"]
 
-
-_ensure_native_platform()
 
 from PySide6 import QtCore, QtWidgets
 
@@ -437,7 +457,10 @@ def generate_store_screenshots(output_dir: Path) -> list[Path]:
         _configure_runtime_dirs(temp_root)
         context = _build_demo_project(temp_root)
 
-        app = QtWidgets.QApplication.instance() or QtWidgets.QApplication([])
+        app = QtWidgets.QApplication.instance()
+        if app is None:
+            _ensure_native_platform()
+            app = QtWidgets.QApplication([])
         app.setApplicationName("LitZentrum")
         app.setOrganizationName("LitZentrum")
         app.setApplicationVersion("1.0.0")

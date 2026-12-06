@@ -145,8 +145,10 @@ node --test web_companion/tests/mobile-pwa.test.mjs
 node --check web_companion/sw.js
 ```
 
-Проверено 2026-10-04: пройдены 74 теста Python, платформенный smoke-тест исходников и 25
-тестов Web Companion.
+Проверено 2026-12-06: пройдены 112 тестов Python, платформенный smoke-тест исходников и 25
+тестов Web Companion. На Linux-машине без дисплея тесты Qt выполняются на платформе
+offscreen, а тест снимков экрана для Store пропускается, потому что ему нужен
+настоящий дисплей.
 
 ## Web/PWA-компаньон
 

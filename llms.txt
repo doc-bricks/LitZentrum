@@ -54,5 +54,5 @@ Privacy and scope:
 
 ## Verification
 
-- Last checked: 2026-08-16
-- 74 Python tests, the platform source smoke, and 25 Web Companion tests passed.
+- Last checked: 2026-12-06
+- 112 Python tests, the platform source smoke, and 25 Web Companion tests passed (headless Linux: Qt tests run offscreen, the Store screenshot test is skipped).

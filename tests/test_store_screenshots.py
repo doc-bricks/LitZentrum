@@ -1,13 +1,38 @@
 from __future__ import annotations
 
 import json
+import os
+import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
-from generate_store_screenshots import SCREENSHOT_FILES, SUMMARY_FILE, generate_store_screenshots
+import pytest
+
+from generate_store_screenshots import (
+    SCREENSHOT_FILES,
+    SUMMARY_FILE,
+    generate_store_screenshots,
+    native_platform_available,
+)
+
+PROJECT_ROOT = Path(__file__).resolve().parents[1]
+
+
+def _native_screenshots_possible() -> bool:
+    """Native Plattform vorhanden und keine fremde offscreen-QApplication aktiv."""
+    if not native_platform_available():
+        return False
+    from PySide6 import QtWidgets
+
+    app = QtWidgets.QApplication.instance()
+    return app is None or app.platformName() != "offscreen"
 
 
 def test_generate_store_screenshots_creates_expected_pngs_and_summary() -> None:
+    if not _native_screenshots_possible():
+        pytest.skip("Store-Screenshots brauchen die native Qt-Plattform (kein Display "
+                    "oder eine offscreen-QApplication aus einem frueheren Test).")
     with tempfile.TemporaryDirectory(prefix="litzentrum-store-shots-test-") as tmp_dir:
         output_dir = Path(tmp_dir)
         targets = generate_store_screenshots(output_dir)
@@ -77,3 +102,54 @@ def test_status_message_hides_overlapping_label() -> None:
         "dort fehlt das Ausblenden des Projekt-Labels, wodurch sich Botschaft "
         "und Label im Screenshot ueberlagern."
     )
+
+
+# --- Import-Seiteneffekt / Headless-Abbruch ---------------------------------
+# Der Generator loeschte QT_QPA_PLATFORM=offscreen frueher schon beim Import.
+# pytest importiert alle Testmodule waehrend der Collection; danach lief jeder
+# Qt-Test der Sitzung ohne offscreen und Qt beendete auf einem Rechner ohne
+# Display den gesamten pytest-Prozess per abort().
+
+def _run_python(code: str, env: dict[str, str], *args: str) -> subprocess.CompletedProcess:
+    return subprocess.run(
+        [sys.executable, "-c", code, *args],
+        cwd=PROJECT_ROOT,
+        env=env,
+        capture_output=True,
+        text=True,
+        timeout=120,
+        check=False,
+    )
+
+
+def test_importing_generator_keeps_qt_platform_environment() -> None:
+    env = dict(os.environ, QT_QPA_PLATFORM="offscreen")
+    result = _run_python(
+        "import os, generate_store_screenshots; print(os.environ.get('QT_QPA_PLATFORM'))",
+        env,
+    )
+    assert result.returncode == 0, result.stderr
+    assert result.stdout.strip().splitlines()[-1] == "offscreen"
+
+
+@pytest.mark.skipif(
+    sys.platform in ("win32", "darwin"),
+    reason="Windows und macOS haben immer eine native Qt-Plattform.",
+)
+def test_generator_without_display_raises_instead_of_aborting(tmp_path: Path) -> None:
+    env = {k: v for k, v in os.environ.items() if k not in ("DISPLAY", "WAYLAND_DISPLAY")}
+    env["QT_QPA_PLATFORM"] = "offscreen"
+    result = _run_python(
+        "import sys\n"
+        "from pathlib import Path\n"
+        "from generate_store_screenshots import generate_store_screenshots\n"
+        "try:\n"
+        "    generate_store_screenshots(Path(sys.argv[1]))\n"
+        "except RuntimeError as exc:\n"
+        "    print('RuntimeError', exc)\n"
+        "    sys.exit(3)\n",
+        env,
+        str(tmp_path),
+    )
+    assert result.returncode == 3, (result.returncode, result.stderr[-500:])
+    assert "Display-Server" in result.stdout
